@@ -21,6 +21,10 @@ O conjunto de Pros de Referência disponíveis no app, cada um com seus atributo
 **Pro Padrão**
 O Pro de Referência sugerido para um Tipo de Golpe quando o Jogador não escolheu outro.
 
+**Referência Média**
+O padrão de um Tipo de Golpe formado pelas métricas por Fase de vários Pros de Referência compatíveis com o Jogador, com a faixa de variação entre eles. Não é um Golpe nem uma pessoa: não tem Esqueleto nem vídeo próprios.
+_Evitar_: modelo ideal, Pro médio, Pro virtual
+
 **Clipe de Referência**
 Um trecho de vídeo escolhido manualmente pelo Jogador mostrando um Golpe de um Pro de Referência. Dele se extrai o Esqueleto; o vídeo em si não é o artefato de referência.
 
@@ -45,7 +49,7 @@ _Evitar_: wireframe (na fala do usuário significa o mesmo), pose
 Um trecho do Golpe com significado técnico (ex.: preparação, carregamento, contato, terminação). Golpes são comparados fase a fase.
 
 **Comparação**
-O confronto entre o Esqueleto de um Golpe do Jogador e o Esqueleto de um Golpe do mesmo Tipo de um Pro de Referência compatível, produzindo métricas, uma nota e correções.
+O confronto entre o Esqueleto de um Golpe do Jogador e o Esqueleto de um Golpe do mesmo Tipo de um Pro de Referência compatível, ou com a Referência Média desse Tipo de Golpe, produzindo métricas, uma nota e correções.
 
 ## Seções do app
 
