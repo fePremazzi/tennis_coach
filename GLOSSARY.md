@@ -8,12 +8,18 @@ Linguagem do domínio. Sem detalhes de implementação.
 O dono do app: a pessoa cujos golpes são analisados.
 
 **Perfil de Jogador**
-A configuração do jogo do Jogador: mão dominante (destro/canhoto) e tipo de backhand (uma mão / duas mãos). Determina quais Pros de Referência são comparáveis.
+A configuração do jogo do Jogador. Tem dois **atributos de compatibilidade** (mão dominante: destro/canhoto; tipo de backhand: uma mão/duas mãos), que decidem quais Pros de Referência são comparáveis, e **atributos descritivos** (altura, empunhadura do forehand, nível), que só influenciam sugestões e o tom do feedback.
 _Evitar_: cadastro, conta
 
 **Pro de Referência**
-Um jogador profissional (ex.: Alcaraz, Djokovic, Sinner) cujos Golpes servem de modelo. Só é comparável com o Jogador se o seu perfil (mão dominante, tipo de backhand) for compatível com o Perfil de Jogador.
+Um jogador profissional, em atividade ou aposentado (ex.: Alcaraz, Djokovic, Federer), cujos Golpes servem de modelo. É **compatível** com o Jogador num Tipo de Golpe quando tem a mesma mão dominante e, no backhand com topspin, o mesmo tipo de backhand.
 _Evitar_: profissional, atleta modelo
+
+**Catálogo de Pros**
+O conjunto de Pros de Referência disponíveis no app, cada um com seus atributos de compatibilidade e seus Clipes de Referência.
+
+**Pro Padrão**
+O Pro de Referência sugerido para um Tipo de Golpe quando o Jogador não escolheu outro.
 
 **Clipe de Referência**
 Um trecho de vídeo escolhido manualmente pelo Jogador mostrando um Golpe de um Pro de Referência. Dele se extrai o Esqueleto; o vídeo em si não é o artefato de referência.
