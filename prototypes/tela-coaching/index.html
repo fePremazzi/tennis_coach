@@ -1,0 +1,487 @@
+<!doctype html>
+<!--
+  PROTÓTIPO DESCARTÁVEL — ticket "Prototipar a tela de Coaching" (#12).
+  Três variantes da tela de Coaching de um Golpe, trocáveis por ?variant=A|B|C
+  (ou pelas setas ← → / barra flutuante). ?device=phone|desktop simula a largura.
+  Dados e "vídeos" são falsos: Esqueletos animados à mão. Não é código de produção.
+  Para abrir: dar dois cliques neste arquivo.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO · Tela de Coaching</title>
+<style>
+  :root{
+    --bg:#0f1316; --panel:#171d22; --panel2:#1f272e; --line:#2c3740; --txt:#e8edf1; --mut:#93a1ad;
+    --jog:#ff8a3d; --pro:#3ccbf0; --ok:#4bd18b; --mid:#f2c14e; --bad:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#06080a;color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+  button:hover{border-color:#4a5a66}
+  button.on{background:#2b3a46;border-color:var(--pro)}
+  select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+  .mut{color:var(--mut)}
+  .stage{min-height:100vh;display:flex;justify-content:center;padding:0 0 90px}
+  .app{width:100%;max-width:1280px;background:var(--bg);container-type:inline-size;min-height:100vh}
+  body.phone .stage{padding-top:24px}
+  body.phone .app{max-width:390px;min-height:800px;border:10px solid #222;border-radius:36px;overflow:hidden auto;max-height:844px}
+  .banner{background:#3a2a00;color:#ffd77a;font-size:12px;padding:4px 12px;text-align:center}
+
+  /* cabeçalho comum do Golpe */
+  .hdr{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .hdr h1{font-size:16px;margin:0}
+  .hdr .grow{flex:1}
+  .chip{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+  .score{font-weight:700;font-size:22px}
+  .c-ok{color:var(--ok)} .c-mid{color:var(--mid)} .c-bad{color:var(--bad)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:middle}
+
+  canvas{display:block;width:100%;height:100%;position:absolute;inset:0;border-radius:10px;background:#0b1a12}
+  .vid{position:relative;aspect-ratio:9/14;background:#000;border-radius:10px;min-width:0}
+  .vid .lbl{position:absolute;left:8px;top:6px;font-size:12px;background:#000a;padding:1px 6px;border-radius:6px}
+  .vid .tm{position:absolute;right:8px;bottom:6px;font-size:12px;background:#000a;padding:1px 6px;border-radius:6px;font-variant-numeric:tabular-nums}
+
+  /* linha do tempo de Fases */
+  .tl{position:relative;display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);user-select:none;cursor:pointer}
+  .tl .seg{flex:1;display:flex;align-items:center;justify-content:center;font-size:11px;border-right:1px solid var(--line);background:var(--panel);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
+  .tl .seg.cur{background:#253541}
+  .tl .seg .sc{display:block;width:100%;height:3px;position:absolute;bottom:0}
+  .tl .playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+  .ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+  .bar{height:6px;background:var(--panel2);border-radius:3px;position:relative}
+  .bar b{position:absolute;top:0;bottom:0;left:0;border-radius:3px}
+
+  table{border-collapse:collapse;width:100%}
+  td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+  th{color:var(--mut);font-weight:500}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.ex td{color:#6d7b86;font-style:italic}
+
+  /* ---------- Variante A: painel lado a lado ---------- */
+  .A{display:grid;grid-template-columns:1fr;gap:12px;padding:12px}
+  .A .vids{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .A .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+  .A .tabs button{border:none;border-radius:8px 8px 0 0;background:none;color:var(--mut)}
+  .A .tabs button.on{background:var(--panel);color:var(--txt);border-bottom:2px solid var(--pro)}
+  .A .panel{background:var(--panel);border-radius:0 0 10px 10px;padding:12px;min-height:200px}
+  @container (min-width:900px){
+    .A{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+    .A .left{grid-column:1} .A .right{grid-column:2;position:sticky;top:10px}
+    .A .vids .vid{aspect-ratio:9/12}
+  }
+
+  /* ---------- Variante B: fantasma sobreposto + Fase a Fase ---------- */
+  .B{padding:12px;display:grid;gap:12px}
+  .B .big{position:relative;aspect-ratio:9/12;max-height:70vh;margin:0 auto;width:100%;max-width:560px}
+  .B .steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  .B .steps button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;min-width:86px;padding:6px 8px}
+  .B .steps button small{font-size:11px}
+  .B .card{background:var(--panel);border-radius:12px;padding:14px}
+  .B .card h2{margin:0 0 4px;font-size:17px}
+  .B .delta{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0}
+  .B .say{background:#13232b;border-left:3px solid var(--pro);padding:10px 12px;border-radius:6px}
+  .B .tog{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  @container (min-width:900px){
+    .B{grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+    .B .colL{grid-column:1} .B .colR{grid-column:2;position:sticky;top:10px;display:grid;gap:12px}
+  }
+
+  /* ---------- Variante C: relatório do treinador ---------- */
+  .C{padding:14px;max-width:760px;margin:0 auto;display:grid;gap:16px}
+  .C .hero{display:flex;gap:16px;align-items:center}
+  .C .ring{flex:0 0 96px;height:96px}
+  .C .sum{font-size:15px}
+  .C .fix{background:var(--panel);border-radius:12px;padding:12px;display:grid;grid-template-columns:150px 1fr;gap:12px}
+  .C .fix .thumbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+  .C .fix .thumbs .vid{aspect-ratio:9/14}
+  .C .fix h3{margin:0 0 4px;font-size:15px}
+  @container (max-width:480px){ .C .fix{grid-template-columns:1fr} .C .fix .thumbs{max-width:220px} }
+  .C details{background:var(--panel);border-radius:12px;padding:10px 12px}
+  .C summary{cursor:pointer;font-weight:600}
+  .modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal .box{background:var(--bg);border-radius:14px;padding:12px;width:min(640px,100%);display:grid;gap:10px}
+  .modal .vids{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  /* barra do protótipo — propositalmente diferente do design */
+  .proto{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100;display:flex;gap:8px;align-items:center;
+    background:#fff;color:#111;border-radius:99px;padding:6px 10px;box-shadow:0 6px 24px #0008;font:600 13px system-ui;white-space:nowrap}
+  .proto button{background:#eee;color:#111;border:none;border-radius:99px;padding:4px 10px}
+  .proto .sep{width:1px;height:18px;background:#ccc}
+</style>
+</head>
+<body>
+<div class="stage"><div class="app" id="app"></div></div>
+<div class="proto" id="proto"></div>
+
+<script>
+/* ================= DADOS FALSOS ================= */
+const PH = ['Início','Lançamento','Carregamento','Armação','Aceleração','Contato','Desaceleração','Terminação'];
+const DUR_PRO = [0.50,0.40,0.45,0.16,0.10,0.04,0.20,0.50];  // s por Fase (Pro)
+const DUR_JOG = [0.70,0.48,0.62,0.22,0.12,0.04,0.24,0.40];  // s por Fase (Jogador)
+const PH_SCORE = [92,81,38,57,49,63,76,90];
+const NOTA = 64, CONF = 'alta (raquete em 40% dos quadros)';
+const PROS = ['Zverev (Padrão)','Djokovic','Medvedev','Sampras'];
+const HIST = [['02/11',52],['09/11',55],['16/11',54],['30/11',59],['14/12',61],['28/12',64]];
+const HIST_JOELHO = [5,6,6,8,7,9];
+
+const METRICS = [
+  {ph:1,nome:'Altura do lançamento (× altura)',jog:1.62,pro:1.70,un:'',nota:83},
+  {ph:2,nome:'Flexão do joelho da frente',jog:9,pro:22,un:'°',alvo:'> 15°',nota:24},
+  {ph:2,nome:'Inclinação lateral do tronco',jog:18,pro:24,un:'°',nota:62},
+  {ph:3,nome:'Ângulo do cotovelo',jog:118,pro:104,un:'°',nota:51},
+  {ph:3,nome:'Separação ombro-quadril',jog:22,pro:31,un:'°',nota:55,conf:'média'},
+  {ph:4,nome:'Atraso pelve → tronco',jog:40,pro:70,un:' ms',nota:42},
+  {ph:5,nome:'Inclinação do tronco no contato',jog:41,pro:48,un:'°',nota:61},
+  {ph:5,nome:'Ângulo do cotovelo no contato',jog:24,pro:20,un:'°',nota:60},
+  {ph:5,nome:'Altura do contato (× altura)',jog:1.41,pro:1.52,un:'',nota:44},
+  {ph:6,nome:'Pronação do antebraço',ex:'excluída: raquete não detectada na Fase'},
+  {ph:7,nome:'Aterrissagem no pé da frente',jog:'sim',pro:'sim',un:'',nota:95},
+];
+
+const CLAUDE_RESUMO = 'Bom saque no geral: o lançamento é consistente e a terminação está parecida com a do Zverev. O que mais limita sua potência é o Carregamento: você quase não dobra os joelhos (9° contra 22°), então o impulso vem quase todo do braço — e isso também explica o contato mais baixo.';
+const CORRECOES = [
+  {ph:2,titulo:'Dobre mais o joelho da frente no troféu',texto:'Seu joelho da frente dobra 9°; o Zverev chega a 22°. Pense em "sentar" no troféu enquanto a bola sobe e empurre o chão para cima. É a correção que mais deve subir sua nota.'},
+  {ph:3,titulo:'Deixe a raquete cair mais atrás das costas',texto:'Na Armação seu cotovelo fica em 118° (Zverev: 104°). Um cotovelo mais fechado deixa a raquete descer mais e alonga a aceleração.'},
+  {ph:4,titulo:'Espere o quadril antes do tronco',texto:'Seu tronco gira só 40 ms depois da pelve; no Zverev são 70 ms. Deixe o quadril abrir primeiro e o tronco vir em seguida, como um chicote.'},
+];
+const CLAUDE_FASE = [
+  'Postura inicial parecida com a do Pro. Nada a corrigir.',
+  'Lançamento consistente, um pouco mais baixo que o do Zverev. Tudo bem para o seu ritmo.',
+  CORRECOES[0].texto,
+  CORRECOES[1].texto,
+  CORRECOES[2].texto,
+  'Contato 11% mais baixo que o do Zverev, consequência direta do pouco Carregamento. Tronco e cotovelo dentro do esperado.',
+  'Não consegui medir a pronação: a raquete sumiu nessa Fase. O resto do braço desacelera bem.',
+  'Aterrissagem no pé da frente, equilibrada. Igual ao Pro.',
+];
+
+/* ================= ESQUELETO SINTÉTICO ================= */
+// 9 poses-chave (limites das 8 Fases); coordenadas numa caixa 200×340, y para baixo, chão em y≈330
+const J = ['hd','nk','ls','rs','le','re','lw','rw','lh','rh','lk','rk','la','ra','rq'];
+const RAW = [
+ {hd:[100,95],nk:[100,115],ls:[88,120],rs:[112,120],le:[85,150],re:[118,150],lw:[95,170],rw:[110,170],lh:[93,195],rh:[107,195],lk:[88,252],rk:[112,252],la:[82,330],ra:[118,330],rq:[95,135]},
+ {hd:[100,97],nk:[100,117],ls:[87,122],rs:[113,122],le:[80,105],re:[125,140],lw:[78,82],rw:[130,160],lh:[93,197],rh:[107,197],lk:[86,253],rk:[113,253],la:[82,330],ra:[118,330],rq:[150,130]},
+ {hd:[98,118],nk:[98,137],ls:[86,141],rs:[111,144],le:[82,108],re:[136,136],lw:[80,72],rw:[136,108],lh:[92,214],rh:[106,214],lk:[78,262],rk:[114,265],la:[82,330],ra:[118,330],rq:[142,72]},
+ {hd:[101,104],nk:[101,124],ls:[89,128],rs:[113,130],le:[86,124],re:[128,112],lw:[90,140],rw:[122,140],lh:[94,204],rh:[108,204],lk:[88,258],rk:[112,258],la:[84,328],ra:[116,326],rq:[118,190]},
+ {hd:[103,88],nk:[103,108],ls:[92,112],rs:[114,110],le:[86,138],re:[120,82],lw:[92,160],rw:[113,58],lh:[96,190],rh:[108,190],lk:[94,250],rk:[110,250],la:[92,318],ra:[112,316],rq:[110,10]},
+ {hd:[104,78],nk:[104,98],ls:[94,102],rs:[114,98],le:[88,130],re:[115,66],lw:[95,156],rw:[112,36],lh:[98,182],rh:[109,182],lk:[96,244],rk:[109,244],la:[96,312],ra:[110,312],rq:[108,-14]},
+ {hd:[98,96],nk:[98,116],ls:[90,121],rs:[110,118],le:[86,148],re:[106,140],lw:[96,170],rw:[86,160],lh:[96,196],rh:[108,196],lk:[96,254],rk:[112,252],la:[96,326],ra:[120,318],rq:[52,190]},
+ {hd:[92,110],nk:[92,128],ls:[84,133],rs:[102,130],le:[84,160],re:[94,160],lw:[95,178],rw:[78,184],lh:[93,206],rh:[106,206],lk:[92,260],rk:[118,252],la:[94,330],ra:[136,300],rq:[50,220]},
+ {hd:[92,108],nk:[92,126],ls:[84,131],rs:[102,128],le:[84,158],re:[94,158],lw:[96,176],rw:[80,182],lh:[93,204],rh:[106,204],lk:[92,258],rk:[120,258],la:[94,330],ra:[130,330],rq:[52,218]},
+];
+// diferenças do Jogador em relação ao Pro (joelho pouco dobrado, cotovelo mais aberto, contato mais baixo)
+const DJOG = RAW.map(()=>({}));
+Object.assign(DJOG[2],{hd:[0,-14],nk:[0,-14],ls:[0,-14],rs:[0,-14],le:[0,-12],re:[-6,-10],lw:[0,-4],rw:[-6,-2],lh:[0,-15],rh:[0,-15],lk:[6,-5],rk:[-2,-6],rq:[-12,6]});
+Object.assign(DJOG[3],{re:[8,8],rw:[10,-10],rq:[14,-35]});
+Object.assign(DJOG[4],{re:[4,10],rw:[4,14],rq:[8,22]});
+Object.assign(DJOG[5],{hd:[0,10],nk:[0,10],ls:[0,10],rs:[0,10],re:[2,18],rw:[3,24],rq:[4,30],lh:[0,8],rh:[0,8],lk:[0,4],rk:[0,4],la:[0,6],ra:[0,6]});
+const BONES=[['hd','nk'],['nk','ls'],['nk','rs'],['ls','le'],['le','lw'],['rs','re'],['re','rw'],['ls','lh'],['rs','rh'],['lh','rh'],['lh','lk'],['lk','la'],['rh','rk'],['rk','ra']];
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=f=>f*f*(3-2*f);
+function poseAt(t,who){
+  t=clamp(t,0,7.9999); const i=Math.floor(t), f=ease(t-i), p={};
+  for(const j of J){
+    const a=RAW[i][j], b=RAW[i+1][j];
+    const da=who==='jog'?(DJOG[i][j]||[0,0]):[0,0], db=who==='jog'?(DJOG[i+1][j]||[0,0]):[0,0];
+    p[j]=[a[0]+da[0]+(b[0]+db[0]-a[0]-da[0])*f, a[1]+da[1]+(b[1]+db[1]-a[1]-da[1])*f];
+  }
+  return p;
+}
+function ballAt(t,p){
+  if(t<1) return p.lw;
+  if(t<4){const f=(t-1)/3, y0=82, top=-40; return [80+f*20, y0+(top-y0)*Math.sin(f*Math.PI/2)];}
+  if(t<5){const f=t-4; return [100+f*8, -40+f*26];}
+  const f=Math.min(t-5,3); return [108-f*60, -14+f*30];
+}
+const phaseToTime=(t,d)=>{t=clamp(t,0,8);let s=0,i=Math.floor(Math.min(t,7.9999));for(let k=0;k<i;k++)s+=d[k];return s+(t-i)*d[i];};
+const timeToPhase=(s,d)=>{for(let i=0;i<8;i++){if(s<d[i])return i+s/d[i];s-=d[i];}return 8;};
+const TOT_JOG=DUR_JOG.reduce((a,b)=>a+b), TOT_PRO=DUR_PRO.reduce((a,b)=>a+b);
+
+function fitCanvas(c){
+  const r=c.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+  return [w,h];
+}
+function drawScene(c,list,opts={}){
+  const ctx=c.getContext('2d'); const [w,h]=fitCanvas(c);
+  // "vídeo": quadra em perspectiva
+  const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,'#1d2a35'); g.addColorStop(.45,'#23425f'); g.addColorStop(.46,'#1f5b3e'); g.addColorStop(1,'#163f2c');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#ffffff55'; ctx.lineWidth=2*(devicePixelRatio||1);
+  ctx.beginPath(); ctx.moveTo(w*.05,h*.92); ctx.lineTo(w*.95,h*.92); ctx.moveTo(w*.3,h*.47); ctx.lineTo(w*.7,h*.47);
+  ctx.moveTo(w*.05,h*.92); ctx.lineTo(w*.3,h*.47); ctx.moveTo(w*.95,h*.92); ctx.lineTo(w*.7,h*.47); ctx.stroke();
+  ctx.fillStyle='#ffffff10'; ctx.font=`${12*(devicePixelRatio||1)}px system-ui`; ctx.fillText('vídeo simulado',8*(devicePixelRatio||1),h-8*(devicePixelRatio||1));
+  const sc=Math.min(w/200,h/400)*0.95, ox=(w-200*sc)/2, oy=h*0.03+60*sc;
+  const X=p=>[ox+p[0]*sc, oy+p[1]*sc];
+  for(const it of list){
+    const p=poseAt(it.t,it.who), col=it.who==='jog'?'#ff8a3d':'#3ccbf0';
+    ctx.globalAlpha=it.alpha??1;
+    ctx.lineCap='round'; ctx.strokeStyle=col; ctx.lineWidth=Math.max(2,4*sc);
+    ctx.beginPath(); for(const [a,b] of BONES){const A=X(p[a]),B=X(p[b]);ctx.moveTo(...A);ctx.lineTo(...B);} ctx.stroke();
+    // raquete
+    if(it.racket!==false){ ctx.strokeStyle='#ddd'; ctx.lineWidth=Math.max(1.5,2.5*sc); const A=X(p.rw),B=X(p.rq);
+      ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.stroke(); ctx.beginPath();ctx.arc(B[0],B[1],9*sc,0,7);ctx.stroke(); }
+    ctx.fillStyle=col; for(const j of J){ if(j==='rq')continue; const A=X(p[j]); ctx.beginPath(); ctx.arc(A[0],A[1],(j==='hd'?7:3)*sc,0,7); ctx.fill(); }
+    if(it.ball){ const b=X(ballAt(it.t,p)); ctx.fillStyle='#e6ff4a'; ctx.beginPath(); ctx.arc(b[0],b[1],4*sc,0,7); ctx.fill(); }
+    ctx.globalAlpha=1;
+  }
+  if(opts.highlight){ // destaque de articulação com problema
+    const p=poseAt(list[0].t,'jog'); const A=X(p[opts.highlight]);
+    ctx.strokeStyle='#ff5d5d'; ctx.lineWidth=2*sc; ctx.beginPath(); ctx.arc(A[0],A[1],16*sc,0,7); ctx.stroke();
+  }
+}
+
+/* ================= ESTADO DE REPRODUÇÃO ================= */
+const S={t:0,s:0,playing:true,speed:0.5,sync:'phase',loop:null,tab:'coach',phase:2,overlay:'ghost',modal:null,pro:0};
+function clipT(){
+  if(S.sync==='phase') return {jog:S.t,pro:S.t};
+  return {jog:timeToPhase(S.s,DUR_JOG),pro:timeToPhase(S.s,DUR_PRO)};
+}
+function curPhase(){return Math.min(7,Math.floor(clipT().jog));}
+function seekPhase(i){
+  if(S.sync==='phase') S.t=i; else S.s=phaseToTime(i,DUR_JOG);
+}
+function step(dt){
+  if(S.sync==='phase'){
+    let i=Math.min(7,Math.floor(S.t)); S.t+=dt/DUR_PRO[i];
+    if(S.loop!=null){ if(S.t>=S.loop+1||S.t<S.loop) S.t=S.loop+((S.t-S.loop)%1+1)%1; }
+    else if(S.t>=8.6) S.t=0; else if(S.t<0) S.t=0;
+  } else {
+    S.s+=dt;
+    if(S.loop!=null){const a=phaseToTime(S.loop,DUR_JOG),b=phaseToTime(S.loop+1,DUR_JOG); if(S.s>=b||S.s<a) S.s=a;}
+    else if(S.s>Math.max(TOT_JOG,TOT_PRO)+0.4) S.s=0; else if(S.s<0) S.s=0;
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(S.playing) step(dt*S.speed);
+  const T=clipT();
+  document.querySelectorAll('canvas[data-r]').forEach(c=>{
+    const r=c.dataset.r;
+    if(r==='jog') drawScene(c,[{t:T.jog,who:'jog',ball:true}]);
+    else if(r==='pro') drawScene(c,[{t:T.pro,who:'pro',ball:true}]);
+    else if(r==='overlay'){
+      if(S.overlay==='ghost') drawScene(c,[{t:T.pro,who:'pro',alpha:.55,racket:false},{t:T.jog,who:'jog',ball:true}]);
+      else if(S.overlay==='jog') drawScene(c,[{t:T.jog,who:'jog',ball:true}]);
+      else drawScene(c,[{t:T.pro,who:'pro',ball:true}]);
+    }
+    else if(r==='thumb' && !c.dataset.done){ const ph=+c.dataset.ph; drawScene(c,[{t:ph+.6,who:c.dataset.who}],{highlight:c.dataset.who==='jog'?c.dataset.hl:null}); c.dataset.done=1; }
+  });
+  document.querySelectorAll('[data-tm]').forEach(el=>{
+    const who=el.dataset.tm, t=T[who], d=who==='jog'?DUR_JOG:DUR_PRO;
+    el.textContent=`${phaseToTime(t,d).toFixed(2).replace('.',',')} s · ${PH[Math.min(7,Math.floor(t))]}`;
+  });
+  document.querySelectorAll('.tl').forEach(tl=>{
+    const t=T.jog, ph=tl.querySelector('.playhead'); ph.style.left=(clamp(t,0,8)/8*100)+'%';
+    const cp=Math.min(7,Math.floor(t)); tl.querySelectorAll('.seg').forEach((s,i)=>s.classList.toggle('cur',i===cp));
+  });
+  const cp=curPhase();
+  if(VARIANT==='B' && S.playing && S.loop==null && cp!==S.phase){ S.phase=cp; renderB_side(); document.querySelectorAll('.B .steps button').forEach((b,i)=>b.classList.toggle('on',i===cp)); }
+  document.querySelectorAll('[data-play]').forEach(b=>b.textContent=S.playing?'❚❚ Pausar':'▶ Tocar');
+  requestAnimationFrame(frame);
+}
+
+/* ================= PEÇAS COMUNS ================= */
+const cls=n=>n>=75?'c-ok':n>=50?'c-mid':'c-bad';
+const col=n=>n>=75?'var(--ok)':n>=50?'var(--mid)':'var(--bad)';
+const fmt=v=>typeof v==='number'?String(v).replace('.',','):v;
+function header(){
+  return `<div class="hdr">
+    <button data-a="noop" title="voltar">←</button>
+    <div><h1>Saque · Golpe 7 de 23</h1><div class="mut" style="font-size:12px">Sessão de 28/12 · <a href="#" data-a="noop" style="color:var(--mut)">corrigir tipo / recorte</a></div></div>
+    <div class="grow"></div>
+    <label class="mut" style="font-size:12px">Pro <select data-a="pro">${PROS.map((p,i)=>`<option ${i===S.pro?'selected':''}>${p}</option>`).join('')}</select></label>
+    <span class="legend mut" style="font-size:12px"><i style="background:var(--jog)"></i>Você<i style="background:var(--pro)"></i>Pro</span>
+    <button data-a="noop">‹ Golpe</button><button data-a="noop">Golpe ›</button>
+  </div>`;
+}
+function timeline(){
+  return `<div class="tl" data-a="tl">${PH.map((p,i)=>`<div class="seg" title="${p}: nota ${PH_SCORE[i]}" style="position:relative">${p}<span class="sc" style="background:${col(PH_SCORE[i])}"></span></div>`).join('')}<div class="playhead"></div></div>`;
+}
+function controls(extra=''){
+  return `<div class="ctrls">
+    <button data-a="play" data-play></button>
+    <button data-a="fr" data-d="-1" title="quadro anterior (,)">⏮ quadro</button>
+    <button data-a="fr" data-d="1" title="próximo quadro (.)">quadro ⏭</button>
+    ${[0.1,0.25,0.5,1].map(v=>`<button data-a="spd" data-v="${v}" class="${S.speed===v?'on':''}">${String(v).replace('.',',')}×</button>`).join('')}
+    <span class="mut" style="font-size:12px;margin-left:6px">Sincronia</span>
+    <button data-a="sync" data-v="phase" class="${S.sync==='phase'?'on':''}" title="as duas imagens chegam juntas em cada Fase">por Fase</button>
+    <button data-a="sync" data-v="real" class="${S.sync==='real'?'on':''}" title="cada vídeo no seu próprio tempo">tempo real</button>
+    ${extra}
+  </div>`;
+}
+function vid(role,label){return `<div class="vid"><canvas data-r="${role}"></canvas><span class="lbl" style="color:${role==='jog'?'var(--jog)':'var(--pro)'}">${label}</span><span class="tm" data-tm="${role}"></span></div>`;}
+function metricsTable(filterPh){
+  const rows=METRICS.filter(m=>filterPh==null||m.ph===filterPh);
+  return `<table><tr><th>Métrica</th>${filterPh==null?'<th>Fase</th>':''}<th class="n">Você</th><th class="n">Pro</th><th class="n">Nota</th></tr>
+   ${rows.map(m=>m.ex?`<tr class="ex"><td>${m.nome}</td>${filterPh==null?`<td>${PH[m.ph]}</td>`:''}<td colspan="3">${m.ex}</td></tr>`:
+     `<tr><td>${m.nome}${m.conf?` <span class="chip" title="confiança ${m.conf}">conf. ${m.conf}</span>`:''}</td>${filterPh==null?`<td><a href="#" data-a="goph" data-ph="${m.ph}" style="color:var(--pro)">${PH[m.ph]}</a></td>`:''}<td class="n" style="color:var(--jog)">${fmt(m.jog)}${m.un}</td><td class="n" style="color:var(--pro)">${fmt(m.pro)}${m.un}</td><td class="n ${cls(m.nota)}">${m.nota}</td></tr>`).join('')}
+  </table>`;
+}
+function spark(data,w=320,h=70,label=''){
+  const mn=Math.min(...data.map(d=>d[1]))-5, mx=Math.max(...data.map(d=>d[1]))+5;
+  const pts=data.map((d,i)=>[10+i*(w-20)/(data.length-1), h-14-(d[1]-mn)/(mx-mn)*(h-28)]);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px">
+   <polyline fill="none" stroke="var(--jog)" stroke-width="2" points="${pts.map(p=>p.join(',')).join(' ')}"/>
+   ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--jog)"/><text x="${p[0]}" y="${h-2}" font-size="9" fill="#93a1ad" text-anchor="middle">${data[i][0]}</text><text x="${p[0]}" y="${p[1]-6}" font-size="9" fill="#e8edf1" text-anchor="middle">${data[i][1]}</text>`).join('')}
+   ${label?`<text x="4" y="10" font-size="10" fill="#93a1ad">${label}</text>`:''}
+  </svg>`;
+}
+function histPanel(){
+  return `<div style="display:grid;gap:12px">
+    <div>${spark(HIST,320,80,'Nota do saque por Sessão')}</div>
+    <div>${spark(HIST.map((h,i)=>[h[0],HIST_JOELHO[i]]),320,80,'Flexão do joelho no Carregamento (°) — alvo > 15°')}</div>
+    <button data-a="noop">Ver evolução completa →</button>
+  </div>`;
+}
+function ring(n,size=96){
+  const r=40,c=2*Math.PI*r;
+  return `<svg viewBox="0 0 100 100" style="width:${size}px;height:${size}px"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#2c3740" stroke-width="9"/>
+  <circle cx="50" cy="50" r="${r}" fill="none" stroke="${col(n)}" stroke-width="9" stroke-dasharray="${c*n/100} ${c}" transform="rotate(-90 50 50)" stroke-linecap="round"/>
+  <text x="50" y="56" text-anchor="middle" font-size="24" font-weight="700" fill="#e8edf1">${n}</text></svg>`;
+}
+
+/* ================= VARIANTE A — Painel lado a lado ================= */
+function renderA(){
+  const tab=S.tab;
+  return `${header()}<div class="A">
+   <div class="left" style="display:grid;gap:10px">
+     <div class="vids">${vid('jog','Você')}${vid('pro','Zverev')}</div>
+     ${timeline()}
+     ${controls()}
+   </div>
+   <div class="right">
+     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+       <span class="score ${cls(NOTA)}">${NOTA}</span><span class="mut">/100 similaridade · confiança ${CONF}</span>
+     </div>
+     <div class="tabs">
+       ${[['coach','Coach'],['met','Métricas'],['hist','Histórico']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}
+     </div>
+     <div class="panel">
+       ${tab==='coach'?`<p>${CLAUDE_RESUMO}</p><ol>${CORRECOES.map(c=>`<li style="margin-bottom:8px"><b>${c.titulo}</b> <a href="#" data-a="goph" data-ph="${c.ph}" style="color:var(--pro)">(${PH[c.ph]})</a><br><span class="mut">${c.texto}</span></li>`).join('')}</ol><div class="mut" style="font-size:11px">Texto gerado pelo Claude a partir das métricas.</div>`:
+        tab==='met'?metricsTable(null):histPanel()}
+     </div>
+   </div>
+  </div>`;
+}
+
+/* ================= VARIANTE B — Fantasma sobreposto, Fase a Fase ================= */
+function renderB(){
+  return `${header()}<div class="B">
+    <div class="colL" style="display:grid;gap:10px">
+      <div class="tog">
+        <button data-a="ov" data-v="ghost" class="${S.overlay==='ghost'?'on':''}">Sobreposto</button>
+        <button data-a="ov" data-v="jog" class="${S.overlay==='jog'?'on':''}">Só você</button>
+        <button data-a="ov" data-v="pro" class="${S.overlay==='pro'?'on':''}">Só Zverev</button>
+      </div>
+      <div class="big vid"><canvas data-r="overlay"></canvas><span class="lbl">Você (laranja) sobre Zverev (azul, fantasma) · alinhados pelo quadril</span><span class="tm" data-tm="jog"></span></div>
+      <div class="steps">${PH.map((p,i)=>`<button data-a="phase" data-v="${i}" class="${S.phase===i?'on':''}"><span>${p}</span><small class="${cls(PH_SCORE[i])}">${PH_SCORE[i]}</small></button>`).join('')}</div>
+      ${controls(`<button data-a="loop" class="${S.loop!=null?'on':''}" title="repete só a Fase escolhida">⟲ repetir Fase</button>`)}
+    </div>
+    <div class="colR" id="bside"></div>
+  </div>`;
+}
+function renderB_side(){
+  const el=document.getElementById('bside'); if(!el) return;
+  const i=S.phase, ms=METRICS.filter(m=>m.ph===i);
+  el.innerHTML=`<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>${i+1}. ${PH[i]}</h2><span class="score ${cls(PH_SCORE[i])}">${PH_SCORE[i]}</span></div>
+      ${ms.length?`<div class="delta">${ms.map(m=>m.ex?`<span class="mut" style="grid-column:1/3;font-style:italic">${m.nome}: ${m.ex}</span>`:
+        `<span>${m.nome}</span><span class="${cls(m.nota)}">${fmt(m.jog)}${m.un} <span class="mut">vs</span> <span style="color:var(--pro)">${fmt(m.pro)}${m.un}</span></span>
+         <div class="bar" style="grid-column:1/3"><b style="width:${m.nota}%;background:${col(m.nota)}"></b></div>`).join('')}</div>`:'<p class="mut">Sem métricas nesta Fase.</p>'}
+      <div class="say">${CLAUDE_FASE[i]}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px">
+        <button data-a="phase" data-v="${Math.max(0,i-1)}">‹ Fase anterior</button><button data-a="phase" data-v="${Math.min(7,i+1)}">Próxima Fase ›</button>
+      </div>
+    </div>
+    <div class="card"><div style="display:flex;gap:10px;align-items:center">${ring(NOTA,64)}<div><b>Nota do Golpe</b><div class="mut" style="font-size:12px">confiança ${CONF}</div></div></div>
+      <p class="mut" style="margin:8px 0 0">${CLAUDE_RESUMO}</p></div>
+    <div class="card"><b>Histórico</b>${spark(HIST,320,70)}</div>`;
+}
+
+/* ================= VARIANTE C — Relatório do treinador ================= */
+function renderC(){
+  return `${header()}<div class="C">
+    <div class="hero"><div class="ring">${ring(NOTA)}</div>
+      <div><div class="mut" style="font-size:12px">Similaridade com Zverev · confiança ${CONF} · <span class="c-ok">+3 vs. Sessão anterior</span></div>
+      <div class="sum">${CLAUDE_RESUMO}</div></div></div>
+    <h2 style="margin:4px 0 -6px;font-size:16px">3 correções, em ordem de impacto</h2>
+    ${CORRECOES.map((c,k)=>`<div class="fix">
+      <div class="thumbs">
+        <div class="vid"><canvas data-r="thumb" data-ph="${c.ph}" data-who="jog" data-hl="${['','','lk','re','lh'][c.ph]||''}"></canvas><span class="lbl" style="color:var(--jog)">Você</span></div>
+        <div class="vid"><canvas data-r="thumb" data-ph="${c.ph}" data-who="pro"></canvas><span class="lbl" style="color:var(--pro)">Pro</span></div>
+      </div>
+      <div><h3>${k+1}. ${c.titulo}</h3><div class="mut" style="font-size:12px;margin-bottom:4px">Fase: ${PH[c.ph]} · nota da Fase <span class="${cls(PH_SCORE[c.ph])}">${PH_SCORE[c.ph]}</span></div>
+        <div>${c.texto}</div>
+        <button style="margin-top:8px" data-a="modal" data-ph="${c.ph}">▶ Ver em movimento</button></div>
+    </div>`).join('')}
+    <div><div class="mut" style="font-size:12px;margin-bottom:4px">Nota por Fase</div>${timeline()}</div>
+    <details><summary>Todas as métricas</summary>${metricsTable(null)}</details>
+    <details><summary>Golpe inteiro lado a lado</summary><div style="display:grid;gap:8px;margin-top:8px"><div class="vids" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${vid('jog','Você')}${vid('pro','Zverev')}</div>${controls()}</div></details>
+    <details open><summary>Evolução do saque</summary>${histPanel()}</details>
+  </div>
+  ${S.modal!=null?`<div class="modal" data-a="closemodal"><div class="box" data-stop>
+     <div style="display:flex;justify-content:space-between;align-items:center"><b>${PH[S.modal]} — repetindo em câmera lenta</b><button data-a="closemodal">✕</button></div>
+     <div class="vids">${vid('jog','Você')}${vid('pro','Zverev')}</div>${controls()}</div></div>`:''}`;
+}
+
+/* ================= SWITCHER DO PROTÓTIPO ================= */
+const VARIANTS={A:['A','Painel lado a lado',renderA],B:['B','Fantasma sobreposto, Fase a Fase',renderB],C:['C','Relatório do treinador',renderC]};
+const KEYS=Object.keys(VARIANTS);
+const qs=new URLSearchParams(location.search);
+let VARIANT=KEYS.includes(qs.get('variant'))?qs.get('variant'):'A';
+let DEVICE=qs.get('device')==='phone'?'phone':'desktop';
+function setQS(){const q=new URLSearchParams(location.search);q.set('variant',VARIANT);q.set('device',DEVICE);history.replaceState(null,'','?'+q);}
+function render(){
+  document.body.classList.toggle('phone',DEVICE==='phone');
+  document.getElementById('app').innerHTML=`<div class="banner">PROTÓTIPO · dados e vídeos falsos</div>`+VARIANTS[VARIANT][2]();
+  if(VARIANT==='B') renderB_side();
+  document.getElementById('proto').innerHTML=`<button data-p="-1">←</button><span>${VARIANT} · ${VARIANTS[VARIANT][1]}</span><button data-p="1">→</button>
+    <span class="sep"></span><button data-dev>${DEVICE==='phone'?'📱 celular':'🖥 desktop'}</button>`;
+}
+function cycle(d){VARIANT=KEYS[(KEYS.indexOf(VARIANT)+d+KEYS.length)%KEYS.length];S.loop=null;S.modal=null;setQS();render();}
+document.getElementById('proto').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.p) cycle(+b.dataset.p);
+  if('dev' in b.dataset){DEVICE=DEVICE==='phone'?'desktop':'phone';setQS();render();}
+});
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(e.key==='ArrowLeft')cycle(-1); else if(e.key==='ArrowRight')cycle(1);
+  else if(e.key===' '){e.preventDefault();S.playing=!S.playing;}
+  else if(e.key===','){S.playing=false;step(-1/60);} else if(e.key==='.'){S.playing=false;step(1/60);}
+});
+
+/* ================= INTERAÇÕES DA TELA ================= */
+document.getElementById('app').addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]'); if(!el)return;
+  if(e.target.closest('[data-stop]') && el.dataset.a==='closemodal' && el.classList.contains('modal')) return;
+  const a=el.dataset.a; if(el.tagName==='A'||a==='noop') e.preventDefault();
+  if(a==='play') S.playing=!S.playing;
+  else if(a==='fr'){S.playing=false; step(+el.dataset.d/60);}
+  else if(a==='spd'){S.speed=+el.dataset.v; render();}
+  else if(a==='sync'){const ph=clipT().jog; S.sync=el.dataset.v; seekPhase(ph); render();}
+  else if(a==='tab'){S.tab=el.dataset.v; render();}
+  else if(a==='goph'){seekPhase(+el.dataset.ph); S.playing=false; if(VARIANT==='B'){S.phase=+el.dataset.ph;render();}}
+  else if(a==='phase'){S.phase=+el.dataset.v; seekPhase(S.phase); if(S.loop!=null)S.loop=S.phase; S.playing=S.loop!=null; render();}
+  else if(a==='loop'){S.loop=S.loop==null?S.phase:null; if(S.loop!=null){seekPhase(S.loop);S.playing=true;} render();}
+  else if(a==='ov'){S.overlay=el.dataset.v; render();}
+  else if(a==='modal'){S.modal=+el.dataset.ph; S.loop=S.modal; S.speed=0.25; seekPhase(S.loop); S.playing=true; render();}
+  else if(a==='closemodal'){S.modal=null; S.loop=null; render();}
+  else if(a==='tl'){const r=el.getBoundingClientRect(); const t=clamp((e.clientX-r.left)/r.width*8,0,7.999);
+    if(S.sync==='phase')S.t=t; else S.s=phaseToTime(t,DUR_JOG); S.playing=false; if(VARIANT==='B'){S.phase=Math.floor(t);renderB_side();}}
+});
+document.getElementById('app').addEventListener('change',e=>{if(e.target.dataset.a==='pro'){S.pro=e.target.selectedIndex;}});
+addEventListener('resize',()=>document.querySelectorAll('canvas[data-r=thumb]').forEach(c=>delete c.dataset.done));
+
+if(VARIANT==='B'){S.loop=null;}
+setQS(); render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
